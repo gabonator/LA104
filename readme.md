@@ -2,6 +2,21 @@
 
 
 
+## About this fork: DS203 with 8 MB disk (DS203HD)
+
+We built this fork to support our DS203 with the 8 MB hardware version (HW 2.72, STM32F103VC with 256 KB flash / 48 KB RAM, 8 MB disk with 4 KB sectors). Changes compared to the original repository:
+
+- **DS203HD build**: own firmware `system_ds203hd.hex` and application package `ds203hdapps.zip` (`system/os_host/build_ds203hd.sh`, `system/scripts/release_image_ds203hd.sh`); fixed CRC error and safe mode at start, keyboard speed in the shell
+- **miniosc fixed**: the application overlapped the end of the firmware (HardFault) and its RAM the stack of the application loader (assertion in Execute.cpp); the DS203HD build uses its own memory layout and 2048 samples
+- **Remote access to the shell** over the USB disk: start applications, press keys, restart the device from a PC (`ds203pipe.py`) - [usage](system/os_host/python/readme.md)
+- **Remote control of miniosc** over USB (SCPI style commands, waveform download, Python / pyvisa) - [usage](system/apps_ds213/common/remote/readme.md#miniosc)
+- **Remote control of minigen** over USB (waveform, frequency, amplitude, offset, duty cycle) - [usage](system/apps_ds213/common/remote/readme.md#minigen)
+- devinfo shows chip information (flash/RAM size, IDs, clock)
+- builds with arm-none-eabi-gcc 14 / newlib 4.6
+- Python tools, udev rules and a WSL2 attach script are collected in `system/build/python` by the build
+
+---
+
 # LA104 pocket logic analyser operating system
 
 LA104 is another nice piece of handheld hardware coming from [e-design / miniware company](http://www.miniware.com.cn/) similar to their previous product - pocket digital storage oscillosope DS203. 
