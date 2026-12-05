@@ -14,9 +14,11 @@ Examples:
   ds203pipe.py setup            create hidden PIPE.SYS (once, then restart device)
   ds203pipe.py list             list applications
   ds203pipe.py run miniosc      exit current app and start miniosc.elf
-  ds203pipe.py run miniosc remote
-                                start it in USB remote mode (USB serial port
-                                instead of the USB disk), see ds203remote.py
+                                miniosc and minigen start in USB remote mode
+                                (USB serial port instead of the USB disk),
+                                see ds203remote.py
+  ds203pipe.py run miniosc noremote
+                                start it without remote mode, keep the USB disk
   ds203pipe.py key f1           press a key (left right up down f1 f2 f3 f4)
   ds203pipe.py reset            restart the device
 """
@@ -122,7 +124,7 @@ def main():
     sub.add_parser("list", help="list applications")
     r = sub.add_parser("run", help="start an application")
     r.add_argument("app")
-    r.add_argument("args", nargs="*", help="arguments for the app, e.g. remote")
+    r.add_argument("args", nargs="*", help="arguments for the app, e.g. noremote")
     k = sub.add_parser("key", help="press a key")
     k.add_argument("name", choices=KEYS)
     sub.add_parser("reset", help="restart the device")

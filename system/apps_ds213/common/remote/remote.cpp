@@ -33,7 +33,8 @@ namespace REMOTE
 
   bool Requested()
   {
-    // argument is "<file.elf> [args]", look for a later token "remote"
+    // argument is "<file.elf> [args]": remote mode unless a later token is
+    // "noremote" ("remote" is accepted for compatibility)
     const char* p = BIOS::OS::GetArgument();
     while (*p && *p != ' ')
       p++;
@@ -44,10 +45,10 @@ namespace REMOTE
       const char* word = p;
       while (*p && *p != ' ')
         p++;
-      if (p - word == 6 && strncmp(word, "remote", 6) == 0)
-        return true;
+      if (p - word == 8 && strncmp(word, "noremote", 8) == 0)
+        return false;
     }
-    return false;
+    return true;
   }
 
   void Receive(uint8_t* buf, int len)

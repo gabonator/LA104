@@ -2,9 +2,10 @@
 """
 Remote control of the DS203 apps miniosc and minigen over USB.
 
-Start the app in remote mode, e.g. through the USB disk pipe:
+The apps start in remote mode by default (argument "noremote" keeps the USB
+disk), e.g. through the USB disk pipe:
 
-    ds203pipe.py run miniosc remote
+    ds203pipe.py run miniosc
 
 The USB disk then disappears and the device shows up as a USB serial port
 (VID 0x1209, PID 0xdb42, /dev/ttyACM*, COMx). The USB product string tells
@@ -24,7 +25,7 @@ from pyvisa:
 
 Leaving remote mode (SYST:EXIT, or leaving the app with the keys) restarts
 the device, so the USB disk comes back. SYST:RUN switches to another app and
-keeps remote mode when "remote" is passed along:
+keeps remote mode unless "noremote" is passed along:
 
     ds203remote.py switch MINIGEN.ELF
 
@@ -60,7 +61,7 @@ def find_port(app=None):
             found.append(p.product)
     if found:
         raise SystemExit("error: %s not running in remote mode, found: %s" % (app, ", ".join(found)))
-    raise SystemExit("error: device not found; start the app with: ds203pipe.py run %s remote"
+    raise SystemExit("error: device not found; start the app with: ds203pipe.py run %s"
                      % (app or "miniosc"))
 
 
@@ -138,7 +139,7 @@ class Instrument:
         base = name[:-4]
         if not (1 <= len(base) <= 8 and "." not in base and " " not in base):
             raise ValueError("%s is not an 8.3 file name" % name)
-        request = name + (" remote" if remote else "")
+        request = name + ("" if remote else " noremote")
         if len(request) > 31:
             raise ValueError("app name and arguments longer than 31 characters")
         self.write('SYST:RUN "%s"' % request)

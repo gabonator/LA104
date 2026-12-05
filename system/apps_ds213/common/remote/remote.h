@@ -11,14 +11,15 @@
 // active the USB disk is gone. Stop() therefore restarts the device so the
 // USB disk comes back.
 //
-// Remote mode is entered when the app is started with the argument
-// "remote", e.g. over the USB disk pipe:  ds203pipe.py run miniosc remote
+// Remote mode is the default; the app keeps the USB disk when it is started
+// with the argument "noremote", e.g. over the USB disk pipe:
+//   ds203pipe.py run miniosc noremote
 
 #include <stdint.h>
 
 namespace REMOTE
 {
-  bool Requested();                    // "remote" token in BIOS::OS::GetArgument()
+  bool Requested();                    // no "noremote" token in BIOS::OS::GetArgument()
   void Start(const char* product);     // USB product string, e.g. "DS203 miniosc"
   void Stop(const char* runAfter = nullptr); // restarts the device; runAfter:
                                        // "<file.elf> [args]" started after the restart
