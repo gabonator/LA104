@@ -5,12 +5,16 @@ class CStream;
 
 #define _E(x) ((NATIVEENUM*)(&x))
 
+// Derived streams (CBufferedReader/Writer) intentionally overload these with const CStream&
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Woverloaded-virtual"
 class CSerialize
 {
 public:
 	virtual CSerialize& operator <<( CStream& stream );
 	virtual CSerialize& operator >>( CStream& stream );
 };
+#pragma GCC diagnostic pop
 
 class CStream
 {

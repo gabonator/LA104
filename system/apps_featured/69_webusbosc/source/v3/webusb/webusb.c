@@ -422,7 +422,34 @@ static const struct usb_bos_descriptor bos_descriptor = {
 static uint8_t usbd_control_buffer[USB_CONTROL_BUF_SIZE] __attribute__ ((aligned (2)));
 usbd_device* usbd_dev = NULL;
 
+// USB product string, lets the host tell the apps apart (same VID/PID).
+// Call before usb_setup().
+void usb_set_product(const char* product)
+{
+    usb_strings[USB_STRINGS_PRODUCT - 1] = product;
+}
+
+// The USB disk of the SYS code is already enumerated: the host would keep it
+// and never see the new CDC device. Switch the USB macro off and pull D+ (PA12)
+// low for some ms, the host sees a disconnect and enumerates the device again.
+void usb_force_reenumeration(void)
+{
+    volatile uint32_t* const regUsbCntr = (volatile uint32_t*)0x40005C40;
+    volatile uint32_t* const regApb2Enr = (volatile uint32_t*)0x40021018;
+    volatile uint32_t* const regGpioaCrh = (volatile uint32_t*)0x40010804;
+    volatile uint32_t* const regGpioaBrr = (volatile uint32_t*)0x40010814;
+
+    *regUsbCntr = 3;                       // FRES | PDWN: transceiver off
+    *regApb2Enr |= 1<<2;                // IOPAEN
+    uint32_t crh = *regGpioaCrh;
+    *regGpioaBrr = 1<<12;
+    *regGpioaCrh = (crh & ~(0xfu << 16)) | (0x2u << 16);  // PA12 output push-pull 2 MHz, low
+    for (volatile uint32_t i = 0; i < 400000; i++);      // ~20..40 ms at 72 MHz
+    *regGpioaCrh = (crh & ~(0xfu << 16)) | (0x4u << 16);  // PA12 input floating, USB takes over
+}
+
 usbd_device* usb_setup(void) {
+    usb_force_reenumeration();
 
     char serial[USB_SERIAL_NUM_LENGTH+1];
     serial[0] = '\0';
@@ -830,6 +857,7 @@ cdcacm_set_config(
 ) {
 	//  From https://github.com/libopencm3/libopencm3-examples/blob/master/examples/stm32/f3/stm32f3-discovery/usb_cdcacm/cdcacm.c
     //  debug_println("*** cdcacm_set_config"); ////
+	cdc_sending = false;  // a packet pending before bus reset is lost, never completes
 	usbd_ep_setup(usbd_dev, DATA_OUT, USB_ENDPOINT_ATTR_BULK, MAX_USB_PACKET_SIZE*2, cdcacm_data_rx_cb);
 	usbd_ep_setup(usbd_dev, DATA_IN, USB_ENDPOINT_ATTR_BULK, MAX_USB_PACKET_SIZE*2, cdcacm_data_tx_cb);
 	usbd_ep_setup(usbd_dev, COMM_IN, USB_ENDPOINT_ATTR_INTERRUPT, COMM_PACKET_SIZE, cdcacm_comm_cb);

@@ -24,8 +24,8 @@ SECTIONS
     *(.bss*)         /* Zero-filled run time allocate data memory */
     } >ram
 
-  .rel.plt : { *(.rel.plt)  } > ram
-  .plt : { *(.plt) } > ram
+  .rel.plt : { *(.rel.plt)  } > rom
+  .plt : { *(.plt) } > rom
   .got : { *(.got.plt) *(.got) } > ram /* relocation fixed by memory write! */
   .dynsym : { *(.dynsym) } > null
   .dynstr : { *(.dynstr) } > null

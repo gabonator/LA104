@@ -8,7 +8,7 @@ public:
 #ifdef LA104
     constexpr static int gray = RGB565(505050);
 #endif
-#ifdef DS203
+#if defined(DS203) || defined(DS203HD)
 	constexpr static int gray = RGB565(b0b0b0);
 #endif
 #ifdef DS213

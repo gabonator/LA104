@@ -37,6 +37,10 @@ fi
     echo Unable to build operating system firmware for DS203
     return 1
   fi
+  if [ ! -f build/system_ds203hd.hex ]; then
+    echo Unable to build operating system firmware for DS203HD
+    return 1
+  fi
   if [ ! -f build/system_ds213.hex ]; then
     echo Unable to build operating system firmware for DS213
     return 1

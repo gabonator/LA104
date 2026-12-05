@@ -2,6 +2,8 @@
 #include <assert.h>
 #ifdef __cplusplus
 #include <algorithm>
+#include <limits>
+#include <cmath>
 #endif
 #include <string.h>
 #include <stdint.h>

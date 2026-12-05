@@ -145,7 +145,7 @@ void CWndOscGraph::OnPaintXY()
 	Settings.CH2Calib.Prepare( &Settings.CH2, calCh2 );
 
 	// range
-	int nMaxIndex = BIOS::ADC::NumSamples;
+	int nMaxIndex = Sampler::Samples;
 	int nIndex = Settings.Time.Shift;
 	int nColMax = m_rcClient.Width(); 
 
@@ -265,7 +265,7 @@ void CWndOscGraph::OnPaintTY()
 	Settings.CH2Calib.Prepare( &Settings.CH2, Ch2fast );
 
 	// if window is outside...
-	int nMaxIndex = BIOS::ADC::NumSamples;
+	int nMaxIndex = Sampler::Samples;
 	bool bLines = Settings.Disp.Draw != CSettings::Display::_Points;
 	bool bFill = Settings.Disp.Draw == CSettings::Display::_Fill;
 	bool bAverage1 = Settings.Disp.Average == CSettings::Display::_AvgCh1;
@@ -595,7 +595,7 @@ void CWndOscGraph::GetCurrentRange(int& nBegin, int& nEnd)
 {
 	nBegin = Settings.Time.Shift;
 	nEnd = nBegin + m_rcClient.Width();
-	nEnd = min( nEnd, (int)BIOS::ADC::NumSamples );
+	nEnd = min( nEnd, (int)Sampler::Samples );
 }
 
 // Move to better place

@@ -24,6 +24,73 @@ void WindowClear(const CRect& rcRect)
   BIOS::LCD::RoundRect(rcClient, RGB565(404040));
 }
 
+// --- MCU information read directly from STM32F1 registers ---
+struct TChipInfo
+{
+  int flashKb;
+  int ramKb;
+  const char* density;
+  uint32_t idcode;    // DBGMCU_IDCODE, often 0 when no debugger attached (errata)
+  uint32_t cpuid;
+  uint32_t uid[3];
+  int clockMhz;
+  const char* clockSource;
+  uint32_t stack;
+};
+
+TChipInfo GetChipInfo()
+{
+  TChipInfo info;
+  info.flashKb = *(volatile uint16_t*)0x1FFFF7E0;
+  info.idcode = *(volatile uint32_t*)0xE0042000;
+  info.cpuid = *(volatile uint32_t*)0xE000ED00;
+  for (int i=0; i<3; i++)
+    info.uid[i] = ((volatile uint32_t*)0x1FFFF7E8)[i];
+
+  // STM32F103 RAM size follows from flash size (RM0008)
+  int f = info.flashKb;
+  info.ramKb = f <= 16 ? 6 : f <= 32 ? 10 : f <= 128 ? 20 : f <= 256 ? 48 : f <= 512 ? 64 : 96;
+
+  switch (info.idcode & 0xfff)
+  {
+    case 0x412: info.density = "LD"; break;
+    case 0x410: info.density = "MD"; break;
+    case 0x414: info.density = "HD"; break;
+    case 0x430: info.density = "XL"; break;
+    case 0x418: info.density = "CL"; break;
+    default:
+      info.density = f <= 32 ? "LD" : f <= 128 ? "MD" : f <= 512 ? "HD" : "XL";
+  }
+
+  // SYSCLK from RCC_CFGR, assumes 8 MHz crystal
+  uint32_t cfgr = *(volatile uint32_t*)0x40021004;
+  int hse = 8;
+  switch ((cfgr >> 2) & 3)
+  {
+    case 0: info.clockMhz = 8; info.clockSource = "HSI"; break;
+    case 1: info.clockMhz = hse; info.clockSource = "HSE"; break;
+    default:
+    {
+      int mul = ((cfgr >> 18) & 15) + 2;
+      if (mul > 16) mul = 16;
+      int src = (cfgr & (1<<16)) ? ((cfgr & (1<<17)) ? hse/2 : hse) : 4;
+      info.clockMhz = src * mul;
+      info.clockSource = (cfgr & (1<<16)) ? "PLL/HSE" : "PLL/HSI";
+    }
+  }
+
+  uint32_t sp;
+  __asm volatile("mov %0, sp" : "=r"(sp));
+  info.stack = sp;
+  return info;
+}
+
+const char* StackLayout(uint32_t sp)
+{
+  // DS203HD firmware moves its stack to the top 16 kB of a 64 kB part
+  return sp >= 0x2000C000 ? "top 16k" : "std";
+}
+
 void RedrawPage(const CRect& rcMain, int page)
 {
   CPoint cpDraw(rcMain.left + 8, rcMain.top + 16 + 2);
@@ -77,6 +144,7 @@ void RedrawPage(const CRect& rcMain, int page)
   PrintHeading(page == 0, " HW ");
   PrintHeading(page == 1, " SW ");
   PrintHeading(page == 2, " LIC ");
+  PrintHeading(page == 3, " CPU ");
 //  PrintHeading(page == 3, " HASH ");
 
   switch (page)
@@ -106,6 +174,22 @@ void RedrawPage(const CRect& rcMain, int page)
       PrintLine("Serial number:", "%08x", BIOS::SYS::GetAttribute(BIOS::SYS::EAttribute::SerialNumber));
       PrintLine("License number:", "%08x", BIOS::SYS::GetAttribute(BIOS::SYS::EAttribute::LicenseNumber));
       PrintLine("License validity:", FormatLicenseValid(BIOS::SYS::GetAttribute(BIOS::SYS::EAttribute::LicenseValid)));
+    break;
+    case 3:
+    {
+      TChipInfo chip = GetChipInfo();
+      PrintLine("Chip:", "STM32F103 %s", chip.density);
+      if (chip.idcode)
+        PrintLine("Core:", "M3 r%dp%d, ID %03x/%04x", (int)(chip.cpuid >> 20) & 15, (int)chip.cpuid & 15,
+          (int)(chip.idcode & 0xfff), (int)(chip.idcode >> 16));
+      else
+        PrintLine("Core:", "M3 r%dp%d, ID n/a", (int)(chip.cpuid >> 20) & 15, (int)chip.cpuid & 15);
+      PrintLine("Flash/RAM:", "%dkB / %dkB", chip.flashKb, chip.ramKb);
+      PrintLine("Clock:", "%d MHz %s", chip.clockMhz, chip.clockSource);
+      PrintLine("Stack:", "%08x %s", chip.stack, StackLayout(chip.stack));
+      PrintLine("UID:", "%08x %08x", chip.uid[2], chip.uid[1]);
+      PrintLine("", "    %08x", chip.uid[0]);
+    }
     break;
 /*
     case 3:
@@ -177,6 +261,20 @@ void DumpAll()
   PrintLine("License valid:", "%d", BIOS::SYS::GetAttribute(BIOS::SYS::EAttribute::LicenseValid));
   PrintEndSection();
 
+  PrintSection("CPU");
+  {
+    TChipInfo chip = GetChipInfo();
+    PrintLine("Chip:", "STM32F103 %s density", chip.density);
+    PrintLine("CPUID:", "%08x", chip.cpuid);
+    PrintLine("DBGMCU IDCODE:", "%08x", chip.idcode);
+    PrintLine("Flash:", "%d kB", chip.flashKb);
+    PrintLine("RAM:", "%d kB", chip.ramKb);
+    PrintLine("Clock:", "%d MHz (%s)", chip.clockMhz, chip.clockSource);
+    PrintLine("Stack pointer:", "%08x (%s)", chip.stack, StackLayout(chip.stack));
+    PrintLine("Unique ID:", "%08x%08x%08x", chip.uid[2], chip.uid[1], chip.uid[0]);
+  }
+  PrintEndSection();
+
   mWriter.Close();
   BIOS::FAT::SetSharedBuffer(nullptr);
 }
@@ -215,7 +313,7 @@ int _main(void)
         WindowClear(rcMain);
         RedrawPage(rcMain, page);
       }
-      if (key == KEY::Right && page < 2)
+      if (key == KEY::Right && page < 3)
       {
         page++;
         WindowClear(rcMain);

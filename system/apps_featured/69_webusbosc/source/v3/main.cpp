@@ -94,8 +94,11 @@ int main(void)
 
   BIOS::DBG::Print("USB end\n");
   BIOS::OS::SetInterruptVector(BIOS::OS::IUSB_LP_CAN_RX0_IRQ, isrOld);
-  // TODO: reset usb configuration
-//  BIOS::USB::InitializeMass();
+  // The USB disk state of the SYS code is lost: disconnect, so the host drops
+  // the CDC device, and restart the device to get the USB disk back
+  usb_force_reenumeration();
+  *(volatile uint32_t*)0xE000ED0C = 0x05FA0004; // SCB->AIRCR = SYSRESETREQ
+  while (1);
   return 0;
 }
 

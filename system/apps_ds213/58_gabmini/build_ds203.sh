@@ -23,6 +23,9 @@ arm-none-eabi-g++ -Os -Werror -fno-common -mcpu=cortex-m3 -mthumb -msoft-float -
   -I../../../os_library/include/ \
   -I../source/ || exit 1
 
+# no USB remote (ENABLE_REMOTE) here: with 4096 samples the app RAM would
+# reach the firmware stack, only build_ds203hd.sh enables it
+
 arm-none-eabi-gcc -Os -fPIC -mcpu=cortex-m3 -mthumb -o output.elf -nostartfiles -T ../source/app_ds203.lds \
   ./main.o \
   ./MainWnd.o \

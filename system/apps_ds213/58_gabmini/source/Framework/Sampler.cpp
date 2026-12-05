@@ -1,9 +1,10 @@
 #include <library.h>
+#include "Sampler.h"
 
 namespace Sampler
 {
-	const int Samples =  BIOS::ADC::NumSamples;
 	BIOS::ADC::TSample::SampleType memory[Samples];
+	uint32_t CopyCount = 0;
 	
 	void Copy()
 	{
@@ -12,6 +13,7 @@ namespace Sampler
 		{
 			memory[i] = BIOS::ADC::Get();
 		}
+
 	}
 	
   BIOS::ADC::TSample::SampleType& GetAt(int i)

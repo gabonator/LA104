@@ -232,6 +232,23 @@ namespace BIOS
     	FRESULT r = f_lseek(&g_file, lOffset);
     	return Result(r);
     }
+
+#ifdef ENABLE_PIPE
+    // Flash address of the first data sector of a file (0 if missing/empty).
+    // Uses own file object, does not disturb the file opened by application
+    uint32_t GetFileAddress(const char* strName)
+    {
+      if (NeedInvalidateFat())
+        InvalidateFat();
+
+      FIL file;
+      if (f_open(&file, strName, FA_READ | FA_OPEN_EXISTING) != FR_OK)
+        return 0;
+      DWORD sector = file.sclust ? clust2sect(&g_fatfs, file.sclust) : 0;
+      f_close(&file);
+      return sector * BIOS::FAT::SectorSize;
+    }
+#endif
   }
 }
 

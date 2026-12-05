@@ -2,6 +2,7 @@
 #include <math.h>
 #endif
 #include <library.h>
+#include <newlib_stubs.h>
 #include <algorithm>
 
 #include "../../os_host/source/framework/BufferedIo.h"

@@ -40,6 +40,7 @@ arm-none-eabi-g++ -Wall -Os -Werror -fno-common -mcpu=cortex-m3 -mthumb -msoft-f
   -D __GITREVISION__=\"$GITREVISION\" \
   -D DISABLE_USB \
   -D DISABLE_GPIO \
+  -D ENABLE_PIPE \
   -D USE_STDPERIPH_DRIVER \
   -D STM32F10X_HD \
   -D $TARGET \
@@ -60,7 +61,7 @@ arm-none-eabi-g++ -Wall -Os -Werror -fno-common -mcpu=cortex-m3 -mthumb -msoft-f
   ../source/gui/Gui.cpp \
   ../source/framework/Serialize.cpp \
 
-arm-none-eabi-gcc -mcpu=cortex-m3 -mthumb -o output.elf -nostartfiles -T ../app_ds203.ld \
+arm-none-eabi-gcc -mcpu=cortex-m3 -mthumb -o output.elf -nostartfiles -T ../app_ds203hd.ld \
   ./main.o \
   ./startup.o \
   ./interrupt.o \
@@ -83,6 +84,7 @@ arm-none-eabi-gcc -mcpu=cortex-m3 -mthumb -o output.elf -nostartfiles -T ../app_
   ./private.o \
 
 arm-none-eabi-objcopy -O binary ./output.elf ./output.bin
+node ../../../tools/crc32/force.js ./output.bin ./output.elf 0x6ab02021 ./hash_ds203hd
 arm-none-eabi-objcopy -O ihex ./output.elf ./system_ds203hd.hex
 
 arm-none-eabi-readelf -all output.elf > output.txt

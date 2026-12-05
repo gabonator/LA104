@@ -536,15 +536,94 @@ void CWndUserManager::OnKey(int nKey)
 	}
 }
 
+int CWndUserManager::FindFile(const char* strName)
+{
+	for (int i=0; i<m_arrFiles.GetSize(); i++)
+		if (strcmp(m_arrFiles[i].strName, strName) == 0)
+			return i;
+	return -1;
+}
+
+// Compares current folder on disk with the displayed list. Returns true when
+// anything differs. An .ELF file with unchanged size and newer timestamp was
+// "touched" by the host over the USB disk; its name is returned in 'touched'.
+bool CWndUserManager::ScanFolder(char* touched)
+{
+	auto Stamp = [](const BIOS::FAT::TFindFile& f) { return ((uint32_t)f.nDate << 16) | f.nTime; };
+
+	touched[0] = 0;
+	if (BIOS::FAT::OpenDir(m_strCurrentPath) != BIOS::FAT::EOk)
+		return false;
+
+	bool changed = false;
+	int count = m_strCurrentPath[0] ? 1 : 0; // ".." entry
+	BIOS::FAT::TFindFile file;
+	while (BIOS::FAT::FindNext(&file) == BIOS::FAT::EOk)
+	{
+		if (file.strName[0] == '.')
+			continue;
+		count++;
+		int i = FindFile(file.strName);
+		if (i < 0)
+		{
+			changed = true;
+			continue;
+		}
+		BIOS::FAT::TFindFile& old = m_arrFiles[i];
+		if (old.nFileLength == file.nFileLength && Stamp(old) == Stamp(file))
+			continue;
+
+		changed = true;
+		char* strSuffix = strrchr(file.strName, '.');
+		if (!(file.nAtrib & BIOS::FAT::EDirectory) && strSuffix && strcmp(strSuffix, ".ELF") == 0 &&
+			old.nFileLength == file.nFileLength && Stamp(file) > Stamp(old))
+		{
+			strcpy(touched, file.strName);
+		}
+	}
+	if (count != m_arrFiles.GetSize() && m_arrFiles.GetSize() < m_arrFiles.GetMaxSize())
+		changed = true;
+	return changed;
+}
+
 void CWndUserManager::OnTimer()
 {
-        if (CFolder::CheckModification())
+	// Folder watch: LA104/DS213 firmware reports host writes into this folder,
+	// on DS203 (native USB disk) the folder is polled once per ~1 s instead
+	bool modified = CFolder::CheckModification();
+	bool poll = false;
+	if (++mPollCounter >= 7)
 	{
-		LoadFileList(m_strCurrentPath);
-		SortFileList();
+		mPollCounter = 0;
+		poll = !HasFolderWatch() || mTouchPending[0];
+	}
 
-//		mCheckAutorun = true;
-		redrawTimer = true;
+	if (modified || poll)
+	{
+		char touched[13];
+		bool changed = ScanFolder(touched);
+		if (touched[0])
+		{
+			// "touch to run": start the app when the same file is still reported
+			// on the next poll, so a copy in progress is not executed
+			if (strcmp(touched, mTouchPending) == 0)
+			{
+				mTouchPending[0] = 0;
+				BIOS::SYS::Beep(20);
+				Exec(m_strCurrentPath, touched);
+				return;
+			}
+			strcpy(mTouchPending, touched);
+		} else
+		{
+			mTouchPending[0] = 0;
+			if (changed || modified)
+			{
+				LoadFileList(m_strCurrentPath);
+				SortFileList();
+				redrawTimer = true;
+			}
+		}
 	}
 
 	if (redrawTimer)

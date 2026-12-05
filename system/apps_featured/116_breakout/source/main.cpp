@@ -1,4 +1,5 @@
 #include <library.h>
+#include <newlib_stubs.h>
 #include "../../../os_host/source/framework/Console.h"
 #include "../../../os_host/source/framework/SimpleApp.h"
 #include <math.h>

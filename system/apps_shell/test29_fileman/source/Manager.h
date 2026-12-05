@@ -16,6 +16,7 @@ public:
 	void BeginRead();
 	void EndRead();
 	bool CheckModification();
+	bool HasFolderWatch() { return mpFlashReadRange != nullptr; }
 	void Test();
 };
 
@@ -26,6 +27,8 @@ class CWndUserManager : public CWnd, CFolder
 	CArray<BIOS::FAT::TFindFile> m_arrFiles;
 	CWndMessageBox		m_wndMessage;	
 	char mExtraArgument[64];
+	char mTouchPending[13]{0};
+	int mPollCounter{0};
 	CFolder			m_folder;
 
 public:
@@ -48,4 +51,6 @@ private:
 	void Exec(char* strPath, char* strFile);
 	void DrawProgress();
 	void SelectFile(char* strName);
+	bool ScanFolder(char* touched);
+	int FindFile(const char* strName);
 };

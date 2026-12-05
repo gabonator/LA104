@@ -1,7 +1,7 @@
 /* Define memory regions. */
 MEMORY
 {
-  rom (rx) : ORIGIN = 0x0800C000, LENGTH = 32K
+  rom (rx) : ORIGIN = 0x0800C000, LENGTH = 28K /* must end below first DS203 app (0x08013000, 2K page aligned) */
   ram (rwx) : ORIGIN = 0x20003000, LENGTH = 34K
 }
 

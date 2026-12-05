@@ -1,0 +1,14 @@
+# udev rules for DS203 / DS203HD apps in USB remote mode (VID 1209, PID db42)
+# The USB product string tells the apps apart.
+#
+# install:  sudo cp 99-ds203.rules /etc/udev/rules.d/
+#           sudo udevadm control --reload-rules && sudo udevadm trigger
+# then:     /dev/ds203-miniosc, /dev/ds203-minigen, /dev/ds203-webosc
+#           (read/write for all users, no sudo needed)
+
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="db42", ATTRS{product}=="DS203 miniosc", SYMLINK+="ds203-miniosc", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="db42", ATTRS{product}=="DS203 minigen", SYMLINK+="ds203-minigen", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="db42", ATTRS{product}=="DS203 Oscilloscope", SYMLINK+="ds203-webosc", MODE="0666"
+
+# WebUSB access from the browser (webosc) without root
+SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="db42", MODE="0666"

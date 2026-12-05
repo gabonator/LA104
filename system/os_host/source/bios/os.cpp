@@ -1,6 +1,6 @@
 #include "Bios.h"
 #include "../../library/STM32F10x_StdPeriph_Driver/inc/misc.h"
-//      NVIC_SetVectorTable(NVIC_VectTab_RAM, (uint32_t)(g_pfnRamVectorTable - NVIC_VectTab_RAM));
+//      NVIC_SetVectorTable(NVIC_VectTab_RAM, (uint32_t)g_pfnRamVectorTable - NVIC_VectTab_RAM);
 
 namespace BIOS
 {
@@ -40,7 +40,7 @@ namespace BIOS
 
       memcpy(g_pfnRamVectorTable, g_pfnVectors, 76*4);
 
-      NVIC_SetVectorTable(NVIC_VectTab_RAM, (uint32_t)(g_pfnRamVectorTable - NVIC_VectTab_RAM));
+      NVIC_SetVectorTable(NVIC_VectTab_RAM, (uint32_t)g_pfnRamVectorTable - NVIC_VectTab_RAM);
     }
 
     TInterruptHandler GetInterruptVector(EInterruptVector i)

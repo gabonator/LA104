@@ -2,11 +2,16 @@
 #include "source/main/Execute.h"
 #include "crc.h"
 #include "tokenizer.h"
+#include "source/bios/pipe.h"
 
 int main()
 {                   
   BIOS::SYS::Init();
   BIOS::FAT::Init();
+#ifdef ENABLE_PIPE
+  PIPE::Init(true);
+  PIPE::TakeBootRequest();
+#endif
 
   int len = (uint8_t*)&_addressRomEnd-(uint8_t*)&_addressRomBegin;
   uint32_t check = crc32b((uint8_t*)&_addressRomBegin, len);
@@ -31,7 +36,7 @@ int main()
 #ifdef DS213
   while (BIOS::KEY::GetKey() == BIOS::KEY::F4)
 #endif
-#ifdef DS203
+#if defined(DS203) || defined(DS203HD)
   while (BIOS::KEY::GetKey() == BIOS::KEY::F4)
 #endif
   {
@@ -41,6 +46,16 @@ int main()
 
   while (1)
   {
+#ifdef ENABLE_PIPE
+    // app started over USB disk pipe, PIPE.SYS may have been recreated
+    PIPE::gExitRequest = false;
+    if (PIPE::gRunRequest[0])
+    {
+      BIOS::OS::SetArgument(PIPE::gRunRequest);
+      PIPE::gRunRequest[0] = 0;
+    }
+    PIPE::Init(false);
+#endif
     if (strlen(BIOS::OS::GetArgument()) == 0)
       BIOS::OS::SetArgument(shell);
 
@@ -67,13 +82,25 @@ int main()
     if (!address)
     {
       BIOS::DBG::Print("Press F1 to retry.\n");
-      while (BIOS::KEY::GetKey() != BIOS::KEY::F1);
+      while (BIOS::KEY::GetKey() != BIOS::KEY::F1)
+      {
+#ifdef ENABLE_PIPE
+        if (PIPE::gRunRequest[0])
+          break; // new app requested over USB pipe
+#endif
+      }
       continue;
     }
                            
     // keep argument - for file viewer
     BIOS::OS::HasArgument();
+#ifdef ENABLE_PIPE
+    PIPE::gAppRunning = true;
+#endif
     BIOS::SYS::Execute(address);
+#ifdef ENABLE_PIPE
+    PIPE::gAppRunning = false;
+#endif
 
     if (BIOS::OS::HasArgument())
       strcpy(shell, filename);

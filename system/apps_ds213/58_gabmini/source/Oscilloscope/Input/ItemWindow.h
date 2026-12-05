@@ -9,7 +9,7 @@ public:
 	virtual void Create(CWnd *pParent) 
 	{
 		CWndMenuItem::Create( "Window", RGB565(ffffff), 1, pParent);
-		m_proTime.Create( &Settings.Time.Shift, Settings.Time.InvalidFirst, 4096 - CWndGraph::BlkX * CWndGraph::DivsX );
+		m_proTime.Create( &Settings.Time.Shift, Settings.Time.InvalidFirst, Sampler::Samples - CWndGraph::BlkX * CWndGraph::DivsX );
 	}
 
 	virtual void OnKey(int nKey) override

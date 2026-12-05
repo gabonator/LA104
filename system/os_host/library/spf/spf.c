@@ -47,7 +47,7 @@ void sfp_printchar(char **str, int c)
 // Required by older version of emscripten
 // #define va_list SPF::va_list
 #endif
-#if defined(EMSCRIPTEN) || defined(__APPLE__)
+#if defined(EMSCRIPTEN) || defined(__APPLE__) || (defined(__cplusplus) && __cplusplus >= 201703L)
 #define register
 #endif
 

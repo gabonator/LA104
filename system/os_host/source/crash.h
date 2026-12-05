@@ -68,7 +68,9 @@ void print_callers(uint32_t *sp)
     uint32_t callers[7] = {0};
     int i = 0;
     uint32_t *p = sp+6;
-    while (i < 7 && p < &_estack)
+    // DS203HD may run with the stack moved above _estack (see startup.c)
+    uint32_t *top = ((uint32_t)sp > (uint32_t)&_estack) ? (uint32_t*)0x20010000 : (uint32_t*)&_estack;
+    while (i < 7 && p < top)
     {
         if ((*p >> 24) == 0x08)
             callers[i++] = *p;        

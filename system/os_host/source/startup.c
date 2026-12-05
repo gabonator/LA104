@@ -153,7 +153,31 @@ void __Init_Data(void) {
 		*(dst++) = 0;
 }
 
+#ifdef DS203HD
+// If the MCU is a 64 KB RAM part (STM32F103VE, F_SIZE >= 384 KB), move the
+// stack incl. the 6 KB loader buffers of main() to the otherwise unused top
+// 16 KB (0x2000C000..0x20010000) so apps can use RAM up to _estack.
+// Note: a DS203HD (HW 2.72) unit was found reporting 256 KB / 48 KB
+// (STM32F103VC), there the standard layout is kept.
+
+void Reset_Handler_C(void);
+
+void __attribute__((naked)) Reset_Handler(void) {
+	__asm volatile(
+		"ldr r0, =0x1FFFF7E0\n"
+		"ldrh r0, [r0]\n"
+		"cmp r0, #384\n"
+		"blo 1f\n"
+		"ldr r0, =0x20010000\n"
+		"msr msp, r0\n"
+		"1: b Reset_Handler_C\n"
+		".ltorg\n");
+}
+
+void Reset_Handler_C(void) {
+#else
 void Reset_Handler(void) {
+#endif
 	/* Initialize data and bss */
 	__Init_Data();
 	main();

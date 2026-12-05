@@ -1,6 +1,7 @@
 #ifdef __APPLE__
 #include <math.h>
 #endif
+#include <limits>
 #include <library.h>
 #include <algorithm>
 

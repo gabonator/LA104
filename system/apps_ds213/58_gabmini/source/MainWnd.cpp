@@ -101,6 +101,7 @@ bool CMainWnd::IsRunning()
 		{
 			m_lLastAcquired = BIOS::SYS::GetTick();
 			Sampler::Copy();
+			Sampler::CopyCount++;
 			BIOS::ADC::Restart(0);
          		m_lLastRequested = BIOS::SYS::GetTick();
 
@@ -138,6 +139,7 @@ bool CMainWnd::IsRunning()
          			// restart only when the write ptr is behind screen - slow signals
          			if ( bScreenReady )
          			{
+         				Sampler::CopyCount++;
          				BIOS::ADC::Restart(0);
          				m_lLastRequested = BIOS::SYS::GetTick();
          			} 

@@ -104,9 +104,19 @@ void USB_HP_CAN_TX_IRQHandler(void)
   __CTR_HP();
 }
 
+#if defined(DS203) || defined(DS203HD)
+// USB disk is served by the native DS203 system, so the FAT layer does not
+// see host writes. Treat any USB activity as a possible write and drop the
+// cached FAT sector on next access (same as usb/Disk.c does on LA104/DS213)
+extern bool gUsbDidWriteToDisk;
+#endif
+
 void USB_LP_CAN_RX0_IRQHandler(void)
 {
   __USB_Istr();
+#if defined(DS203) || defined(DS203HD)
+  gUsbDidWriteToDisk = true;
+#endif
 }
 
 #else

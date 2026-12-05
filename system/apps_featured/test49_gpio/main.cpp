@@ -1,4 +1,5 @@
 #include <library.h>
+#include <newlib_stubs.h>
 #include "shapes.h"
 #include "shapes2.h"
 #include "Menu.h"

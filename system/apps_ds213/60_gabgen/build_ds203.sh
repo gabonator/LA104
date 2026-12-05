@@ -4,8 +4,10 @@
 mkdir -p build
 cd build
 
-arm-none-eabi-g++ -Os -Werror -fno-common -mcpu=cortex-m3 -mthumb -msoft-float -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wno-psabi -MD -D DS203 -D _ARM -D STM32F10X_HD -c \
+arm-none-eabi-g++ -Os -Werror -fno-common -mcpu=cortex-m3 -mthumb -msoft-float -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wno-psabi -MD -D DS203 -D ENABLE_REMOTE -D _ARM -D STM32F10X_HD -c \
   ../source/main.cpp \
+  ../source/RemoteGen.cpp \
+  ../../common/remote/remote.cpp \
   ../source/MainWnd.cpp \
   ../source/ToolBar.cpp \
   ../source/Shapes.cpp \
@@ -22,9 +24,15 @@ arm-none-eabi-g++ -Os -Werror -fno-common -mcpu=cortex-m3 -mthumb -msoft-float -
   -I../../../os_library/include/ \
   -I../source/
 
+# USB remote control (ENABLE_REMOTE): CDC serial port, see ../common/remote/remote.h
+arm-none-eabi-gcc -Os -Werror -fno-common -mcpu=cortex-m3 -mthumb -msoft-float -fno-exceptions -DSTM32F1 -DDS203 -D _ARM -D STM32F10X_HD -c \
+  ../../../apps_featured/69_webusbosc/source/v3/webusb/webusb.c \
+  ../../../apps_featured/69_webusbosc/source/v3/webusb/opencm3.c \
+  -I../../../os_library/include/ || exit 1
+
 arm-none-eabi-gcc -fPIC -mcpu=cortex-m3 -mthumb -o output.elf -nostartfiles -T ../source/app.lds \
   ./ToolBar.o \
-  ./main.o \
+  ./main.o ./RemoteGen.o ./remote.o ./webusb.o ./opencm3.o \
   ./MainWnd.o \
   ./Wnd.o \
   ./Utils.o \
